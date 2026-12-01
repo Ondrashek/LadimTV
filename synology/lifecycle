@@ -1,0 +1,4 @@
+#!/bin/sh
+
+# DSM keeps SYNOPKG_PKGVAR when it replaces the package payload.
+exit 0

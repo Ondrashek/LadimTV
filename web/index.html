@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LadímTV</title>
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#13253a">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/watch.css">
+  <script src="/i18n-catalog.js" defer></script>
+  <script src="/i18n.js" defer></script>
+  <script src="/hls-loader.js" defer></script>
+  <script src="/vendor/mpegts.js" defer></script>
+  <script src="/media.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/preview.js" defer></script>
+  <script src="/timeline.js" defer></script>
+  <script src="/watch.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" id="brand-link" href="/" aria-label="LadímTV, úvod"><span class="mark" aria-hidden="true">TV</span> LadímTV</a>
+      <nav id="navigation" aria-label="Správa" hidden>
+        <button type="button" data-view="watch">Sledovat</button>
+        <button type="button" data-view="sources">Zdroje</button>
+        <button type="button" data-view="channels">Kanály</button>
+        <button type="button" data-view="system">Systém</button>
+      </nav>
+      <div class="topbar-actions">
+      <select class="language-choice" data-language aria-label="Jazyk rozhraní (uloží se v tomto prohlížeči)"><option value="cs">Čeština</option><option value="en">English</option><option value="sk">Slovenčina</option></select>
+      <select class="theme-quick" id="top-theme-choice" aria-label="Motiv"><option value="light">Světlý</option><option value="dark">Tmavý</option><option value="auto">Podle systému</option></select>
+      <button id="logout" type="button" class="quiet icon-logout" aria-label="Odhlásit" title="Odhlásit" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell main">
+    <p id="notice" class="notice" role="status" hidden></p>
+    <section id="auth" class="card login" hidden>
+      <h1 id="auth-title">Přihlášení</h1>
+      <p id="auth-intro" class="muted"></p>
+      <form id="login-form" class="stack">
+        <label>Heslo<input id="password" type="password" required autocomplete="current-password"></label>
+        <button id="login" class="primary" type="submit">Přihlásit se</button>
+      </form>
+      <details id="forgot-password" class="account-recovery"><summary>Zapomenuté heslo?</summary>
+        <p class="muted">Použijte uložený jednorázový obnovovací kód. Pokud ho nemáte, vytvořte nový na serveru podle návodu v README.</p>
+        <form id="recover-form" class="stack">
+          <label>Obnovovací kód<input id="recover-code" required autocomplete="off" spellcheck="false" maxlength="128" type="password"></label>
+          <label>Nové heslo<input id="recover-password" required minlength="10" maxlength="1024" type="password" autocomplete="new-password"></label>
+          <label>Potvrdit nové heslo<input id="recover-confirm" required minlength="10" maxlength="1024" type="password" autocomplete="new-password"></label>
+          <button type="submit" id="recover-submit" class="primary">Obnovit heslo</button>
+        </form>
+      </details>
+    </section>
+
+    <section id="watch-auth" class="card login" hidden>
+      <h1>Živé vysílání</h1>
+      <p class="muted">Zadejte stejný PIN, jaký používáte v adrese playlistu.</p>
+      <form id="watch-login-form" class="stack">
+        <label>PIN playlistu<input id="watch-pin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" required></label>
+        <button id="watch-login" class="primary" type="submit">Sledovat</button>
+      </form>
+    </section>
+
+    <section id="channels-view" hidden>
+      <div class="page-head">
+        <div><h1>Kanály</h1><p id="channel-summary" class="muted"></p></div>
+        <button type="button" data-view="sources">Spravovat zdroje</button>
+      </div>
+      <section class="card lineup" aria-label="Seznam kanálů">
+        <div class="lineup-actions">
+          <p class="muted" id="channel-results" role="status"></p>
+          <button id="batch-toggle" type="button" aria-pressed="false" aria-controls="batch-tools">Hromadné úpravy</button>
+        </div>
+        <div class="filters">
+          <label>Vyhledat kanál<input id="channel-search" type="search" placeholder="Název, číslo nebo EPG"></label>
+          <label>Skupina<select id="channel-group"><option value="">Všechny skupiny</option></select></label>
+          <label>Zobrazení<select id="channel-status"><option value="">Všechny kanály</option><option value="visible">V playlistu</option><option value="hidden">Skryté</option><option value="unguided">Bez EPG</option><option value="broken">Nefunkční</option><option value="new">Nově přidané</option></select></label>
+        </div>
+        <div class="lineup-tools">
+          <form id="renumber-form" class="inline-tool">
+            <label for="renumber-start">Od čísla</label><input id="renumber-start" type="number" min="1" max="999999" value="1" required>
+            <button id="renumber" type="submit">Přečíslovat</button>
+          </form>
+          <button id="show-stream-urls" type="button" aria-pressed="false">Zobrazit URL streamů</button>
+          <button id="open-rewrite" data-open-rewrite type="button">Přepsat doménu ve všech kanálech</button>
+        </div>
+        <div id="batch-tools" class="batch-tools" hidden>
+          <label class="check"><input id="select-channels" type="checkbox">Vybrat všechny zobrazené</label>
+          <p id="batch-count" class="muted" role="status"></p>
+          <div class="batch-buttons">
+            <button id="batch-edit" type="button" class="primary">Upravit vybrané</button>
+            <button id="batch-hide" type="button">Skrýt vybrané</button>
+            <button id="batch-show" type="button">Zobrazit vybrané</button>
+            <button id="batch-clear" type="button">Zrušit výběr</button>
+          </div>
+        </div>
+        <div class="list-scroll">
+          <table>
+            <thead><tr><th scope="col"><button type="button" data-sort="number">Číslo</button> <button type="button" data-sort="name">Kanál</button></th><th scope="col"><button type="button" data-sort="group">Skupina</button></th><th scope="col"><button type="button" data-sort="epg">TV program</button></th><th scope="col"><span class="sr-only">Akce</span></th></tr></thead>
+            <tbody id="channel-rows"></tbody>
+          </table>
+          <p id="empty-channels" class="empty" hidden></p>
+        </div>
+      </section>
+    </section>
+
+    <section id="watch-view" aria-label="Živé vysílání" hidden>
+      <div class="watch-screen" id="watch-screen" tabindex="0" aria-label="Přehrávač živého vysílání">
+        <video id="video" playsinline preload="none" aria-label="Živé vysílání"></video>
+        <p id="watch-tune" class="watch-tune" aria-live="polite" hidden></p>
+        <p id="watch-status" class="watch-status" role="status" hidden></p>
+
+        <section class="watch-overlay guide-details" id="watch-guide-details" aria-labelledby="timeline-programme-title" hidden>
+          <p id="timeline-channel" class="muted"></p><p id="timeline-position" class="timeline-position" aria-live="polite"></p>
+          <h2 id="timeline-programme-title">Vyberte kanál</h2>
+          <p class="muted" id="timeline-programme-time"></p>
+          <p id="timeline-programme-description"></p>
+        </section>
+        <section class="watch-overlay watch-list" id="watch-list-panel" aria-labelledby="watch-list-title" hidden>
+          <div class="watch-guide-heading">
+            <h2 id="watch-list-title">Kanály a TV program</h2>
+            <div class="watch-controls">
+              <button id="guide-stop" type="button" hidden>Zastavit</button>
+              <button id="guide-controls" type="button">Ovládání přehrávače</button>
+              <button type="button" data-watch-close>Zvětšit video</button>
+            </div>
+          </div>
+          <div class="watch-filters">
+            <label>Vyhledat kanál<input id="watch-search" type="search" placeholder="Název nebo číslo"></label>
+            <label>Průhlednost nabídky<input id="watch-opacity" type="range" min="20" max="100" value="95"></label><label>Skupina<select id="watch-group"><option value="">Všechny skupiny</option></select></label>
+            <button id="watch-favourites" type="button" aria-pressed="false">Jen oblíbené</button>
+            <div class="watch-controls timeline-navigation" aria-label="Čas programu">
+              <button id="timeline-previous" type="button" aria-label="O dvě hodiny zpět">‹</button>
+              <button id="timeline-now" type="button">Teď</button><input id="timeline-day" type="date" aria-label="Datum TV programu">
+              <button id="timeline-next" type="button" aria-label="O dvě hodiny dál">›</button>
+            </div>
+          </div>
+          <div id="watch-timeline" class="watch-timeline" aria-label="Časová osa TV programu">
+            <div class="timeline-row timeline-axis"><span id="timeline-date" class="timeline-station"></span><div id="timeline-hours" class="timeline-track"></div></div>
+            <div id="watch-channels" class="watch-channels"></div>
+          </div>
+        </section>
+
+        <section class="watch-overlay watch-info" id="watch-info-panel" aria-labelledby="watch-info-title" hidden>
+          <div class="section-head"><h2 id="watch-info-title">Informace o pořadu</h2><button type="button" data-watch-close>Zavřít</button></div>
+          <p id="watch-info-meta" class="muted" hidden></p>
+          <p id="watch-info-description"></p>
+          <button type="button" id="watch-info-back">Zpět na program</button>
+        </section>
+
+        <section class="watch-overlay watch-controls-panel" id="watch-controls-panel" aria-labelledby="watch-title" hidden>
+          <div class="watch-heading">
+            <div id="watch-logo" hidden></div>
+            <div class="watch-titles"><h2 id="watch-title">Vyberte kanál</h2><p id="watch-original" class="muted" hidden></p></div>
+            <button id="watch-star" type="button" aria-pressed="false" hidden>Přidat k oblíbeným</button>
+            <button type="button" data-watch-close>Skrýt ovládání</button>
+          </div>
+          <div class="watch-now" id="watch-now" hidden>
+            <div><span>Právě běží</span><strong id="programme-now"></strong><progress id="programme-progress" max="100" value="0" aria-label="Průběh pořadu"></progress></div>
+            <div id="watch-next-show"><span>Následuje</span><strong id="programme-next"></strong></div>
+          </div>
+          <div class="watch-controls" aria-label="Ovládání přehrávání">
+            <label id="watch-audio-label" hidden>Zvuk<select id="watch-audio"></select></label><label id="watch-subtitle-label" hidden>Titulky<select id="watch-subtitle"></select></label>
+            <button id="watch-panel-channels" type="button">Kanály a TV program</button>
+            <button id="watch-panel-info" type="button">Informace</button>
+            <button id="watch-shortcuts" type="button">Ovládání</button>
+            <button id="watch-play" type="button" disabled>Přehrát</button>
+            <button id="watch-mute" type="button" aria-pressed="false">Ztišit</button>
+            <button id="watch-previous" type="button">Předchozí</button>
+            <button id="watch-next" type="button">Další</button>
+            <button id="watch-fullscreen" type="button">Celá obrazovka</button>
+            <button id="stop-watch" type="button" hidden>Zastavit</button>
+            <button id="watch-retry" type="button" hidden>Zkusit znovu</button>
+            <button id="watch-back" type="button">Zpět do správy</button>
+            <a href="/watch" id="watch-link" class="button">Otevřít režim TV</a>
+            <button id="watch-language-open" type="button" aria-haspopup="dialog">Jazyk</button>
+            <button id="watch-logout" type="button" hidden>Odhlásit</button>
+          </div>
+          <p class="muted watch-shortcuts">← Kanály · → TV program · ↑ ↓ Přepínání · OK Nabídka · Esc Zpět</p>
+        </section>
+        <dialog class="watch-shortcut-dialog watch-language-dialog" id="watch-language-dialog" aria-labelledby="watch-language-title">
+          <div class="stack"><h2 id="watch-language-title">Jazyk</h2>
+            <p class="muted">Volba jazyka znovu načte přehrávač.</p>
+            <button type="button" data-watch-language="cs">Čeština</button>
+            <button type="button" data-watch-language="en">English</button>
+            <button type="button" data-watch-language="sk">Slovenčina</button>
+            <button id="watch-language-cancel" type="button">Zrušit</button>
+          </div>
+        </dialog>
+        <dialog class="watch-shortcut-dialog" id="watch-shortcut-dialog" aria-labelledby="shortcut-title">
+          <div class="stack">
+            <div class="section-head"><h2 id="shortcut-title">Ovládání přehrávače</h2><button id="close-shortcuts" type="button">Zavřít</button></div>
+            <div id="shortcut-list"></div>
+            <p id="shortcut-status" role="status" class="muted"></p>
+            <div class="action-row"><button id="reset-shortcuts" type="button">Obnovit výchozí tlačítka</button></div>
+          </div>
+        </dialog>
+      </div>
+    </section>
+
+    <section id="sources-view" hidden>
+      <div class="page-head"><div><h1 id="sources-title">Zdroje</h1><p id="sources-intro" class="muted">Načtěte seznam kanálů a TV program.</p></div></div>
+      <form id="settings-form" class="stack">
+        <section class="card padded stack">
+          <h2>Přehrávání</h2>
+          <div class="split playback-fields">
+            <div class="player-field"><label for="player-pin">PIN playlistu</label><input id="player-pin" type="text" pattern="[0-9]{6,12}" inputmode="numeric" autocomplete="off" aria-describedby="pin-hint" required><p id="pin-hint" class="muted">6 až 12 číslic. Použijete je v adresách playlistu a v režimu TV.</p></div>
+            <div class="player-field"><label for="stream-limit">Souběžná přehrávání</label><input id="stream-limit" type="number" min="1" max="16" step="1" required></div>
+          </div>
+          <label class="check"><input id="direct-playback" type="checkbox">Přímé přehrávání v externích přehrávačích</label>
+          <label class="check"><input id="web-transcode" type="checkbox" aria-describedby="web-transcode-hint">Používat FFmpeg i ve webovém přehrávači a náhledech</label>
+          <p id="web-transcode-hint" class="muted"></p>
+          <label class="small-field">Kvalita streamu<select id="stream-height"><option value="0">Původní (bez FFmpeg)</option><option value="-1">FFmpeg – původní rozlišení</option><option value="720">Až 720p</option><option value="480">Až 480p</option></select></label>
+          <p id="quality-hint" class="muted"></p><details class="field-help"><summary>Jak funguje kvalita streamu?</summary><div class="help-body"><p>Původní přehrávání nepoužívá FFmpeg. Při převodu lze omezit rozlišení nebo zachovat původní; přehrávač může mít vlastní nastavení kanálu.</p></div></details>
+          <details><summary>Pokročilé nastavení FFmpeg</summary><div class="stack"><label>Enkodér<select id="ffmpeg-encoder"><option value="software">Software (libx264)</option><option value="vaapi">VAAPI – experimentální</option><option value="qsv">Intel QSV – experimentální</option></select></label><details class="field-help"><summary>Jak vybrat enkodér?</summary><div class="help-body"><p><strong>Software (libx264)</strong> — Nejlepší kompatibilita bez GPU. Vyšší zatížení CPU; kvalita závisí na nastavení.</p><p><strong>Intel QSV</strong> — Hardwarové kódování na Intel GPU. Nižší zatížení CPU; vyžaduje kompatibilní Intel ovladač a FFmpeg.</p><p><strong>VAAPI</strong> — Hardwarové kódování přes Linux VA-API. Nižší zatížení CPU; závisí na ovladači, GPU a FFmpeg.</p><p>QSV a VAAPI používají stejný Intel GPU; rychlost a kvalita závisí na ovladači a streamu. Dekódování, změna rozlišení a zvuk mohou stále využívat CPU. Při chybě před výstupem se zkusí software.</p></div></details><div class="stack" id="ffmpeg-hardware" hidden><label>Render zařízení<select id="ffmpeg-device"><option value="">Automaticky (nalezené zařízení)</option></select></label><div class="inline-tool"><button id="scan-ffmpeg-devices" type="button">Vyhledat zařízení</button><button id="test-ffmpeg-device" type="button">Otestovat enkodér</button></div><p id="ffmpeg-device-status" class="muted" role="status"></p><pre id="ffmpeg-test-result" class="hardware-result" role="status" hidden></pre></div><label class="check"><input id="ffmpeg-latency" type="checkbox">Nižší latence FFmpeg (může zhoršit kompatibilitu)</label><p class="muted">Vyžaduje kompatibilní FFmpeg, ovladače a přístup služby k zařízení. Pokud hardwarový enkodér před zahájením vysílání selže, zkusí se software.</p></div></details>
+        </section>
+        <section class="card padded stack">
+          <div class="section-head"><h2>IPTV playlist</h2><button id="reload-playlist" type="button">Znovu načíst</button></div>
+          <label>URL playlistu M3U nebo M3U8<input id="playlist-url" type="url" maxlength="8192" placeholder="https://poskytovatel.example/playlist.m3u8" spellcheck="false" autocomplete="off"></label>
+          <p id="playlist-state" class="source-state muted"></p>
+          <div><button data-open-rewrite type="button">Přepsat doménu ve všech kanálech</button></div>
+          <fieldset class="schedule-settings" data-schedule="playlist"><legend>Plán aktualizace</legend><details class="field-help"><summary>Jak funguje automatická aktualizace?</summary><div class="help-body"><p>Hodinový interval počítá od posledního pokusu o aktualizaci. Kalendářní režim používá čas serveru. Ruční režim automatické spuštění vypne; otevřený web není potřeba.</p></div></details><label>Režim<select id="playlist-schedule-mode"><option value="manual">Pouze ručně</option><option value="hours">Hodinový interval</option><option value="calendar">Kalendářní plán</option></select></label><div id="playlist-schedule-hours"><label class="interval-field">Každých X hodin<input id="refresh-hours" type="number" min="1" max="168" step="1" required></label></div><div class="calendar-settings" id="playlist-schedule-calendar"><label>Každých X dní<input id="playlist-calendar-days" type="number" min="1" max="30" value="1" required></label><label>Čas spuštění (server)<select id="playlist-calendar-hour"><option value="0">00:00</option><option value="1">01:00</option><option value="2">02:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select></label><label>Den v týdnu<select id="playlist-calendar-weekday"><option value="0">Libovolný den</option><option value="1">Pondělí</option><option value="2">Úterý</option><option value="3">Středa</option><option value="4">Čtvrtek</option><option value="5">Pátek</option><option value="6">Sobota</option><option value="7">Neděle</option></select></label></div><p id="playlist-schedule-next" class="schedule-next muted" role="status"></p></fieldset>
+        </section>
+        <section class="card padded stack">
+          <div class="section-head"><h2>Externí zdroje EPG</h2><button id="add-guide" type="button">Přidat zdroj</button></div>
+          <div id="guide-sources" class="stack"></div>
+          <p id="no-guides" class="muted">Zadejte adresu souboru XMLTV ve formátu XML nebo XML.GZ.</p>
+          <fieldset class="schedule-settings" data-schedule="guide"><legend>Plán aktualizace</legend><details class="field-help"><summary>Jak funguje automatická aktualizace?</summary><div class="help-body"><p>Hodinový interval počítá od posledního pokusu o aktualizaci. Kalendářní režim používá čas serveru. Ruční režim automatické spuštění vypne; otevřený web není potřeba.</p></div></details><label>Režim<select id="guide-schedule-mode"><option value="manual">Pouze ručně</option><option value="hours">Hodinový interval</option><option value="calendar">Kalendářní plán</option></select></label><div id="guide-schedule-hours"><label class="interval-field">Každých X hodin<input id="guide-refresh-hours" type="number" min="1" max="168" step="1" required></label></div><div class="calendar-settings" id="guide-schedule-calendar"><label>Každých X dní<input id="guide-calendar-days" type="number" min="1" max="30" value="1" required></label><label>Čas spuštění (server)<select id="guide-calendar-hour"><option value="0">00:00</option><option value="1">01:00</option><option value="2">02:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select></label><label>Den v týdnu<select id="guide-calendar-weekday"><option value="0">Libovolný den</option><option value="1">Pondělí</option><option value="2">Úterý</option><option value="3">Středa</option><option value="4">Čtvrtek</option><option value="5">Pátek</option><option value="6">Sobota</option><option value="7">Neděle</option></select></label></div><p id="guide-schedule-next" class="schedule-next muted" role="status"></p></fieldset>
+        </section>
+        <section class="card padded stack">
+          <div class="section-head"><h2>Integrované EPG – Seznam.cz</h2><button id="reload-seznam" type="button">Znovu načíst</button></div>
+          <label class="check"><input id="seznam-enabled" type="checkbox">Používat integrované EPG z tv.seznam.cz</label>
+          <div>
+            <label class="interval-field">Počet dní programu (včetně dneška)<input id="seznam-days" type="number" min="1" max="14" step="1" required></label>
+          </div>
+          <fieldset class="schedule-settings" data-schedule="seznam"><legend>Plán aktualizace</legend><details class="field-help"><summary>Jak funguje automatická aktualizace?</summary><div class="help-body"><p>Hodinový interval počítá od posledního pokusu o aktualizaci. Kalendářní režim používá čas serveru. Ruční režim automatické spuštění vypne; otevřený web není potřeba.</p></div></details><label>Režim<select id="seznam-schedule-mode"><option value="manual">Pouze ručně</option><option value="hours">Hodinový interval</option><option value="calendar">Kalendářní plán</option></select></label><div id="seznam-schedule-hours"><label class="interval-field">Každých X hodin<input id="seznam-hours" type="number" min="1" max="168" step="1" required></label></div><div class="calendar-settings" id="seznam-schedule-calendar"><label>Každých X dní<input id="seznam-calendar-days" type="number" min="1" max="30" value="1" required></label><label>Čas spuštění (server)<select id="seznam-calendar-hour"><option value="0">00:00</option><option value="1">01:00</option><option value="2">02:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select></label><label>Den v týdnu<select id="seznam-calendar-weekday"><option value="0">Libovolný den</option><option value="1">Pondělí</option><option value="2">Úterý</option><option value="3">Středa</option><option value="4">Čtvrtek</option><option value="5">Pátek</option><option value="6">Sobota</option><option value="7">Neděle</option></select></label></div><p id="seznam-schedule-next" class="schedule-next muted" role="status"></p></fieldset>
+          <details><summary>Pokročilé nastavení API</summary>
+            <label>Vlastní hodnota hlavičky api-password (volitelné)<input id="seznam-api-key" type="password" maxlength="256" autocomplete="off" placeholder="Výchozí veřejná hlavička webu"></label>
+          </details>
+          <p id="seznam-state" class="source-state muted" role="status" aria-live="polite"></p>
+          <p id="seznam-coverage" class="muted"></p><details class="field-help"><summary>Jak funguje integrované EPG?</summary><div class="help-body"><p>Stahuje se celý katalog Seznamu. Stanice se přiřazují pouze ručně; externí EPG zůstává dostupné. Skutečné pokrytí závisí na poskytovateli.</p></div></details>
+          <p class="muted">Aktualizace probíhá na pozadí, i když je web zavřený. Stanice Seznamu najdete ve stávajícím výběru EPG kanálu. Seznam se nikdy nepřiřazuje automaticky; stanici vyberte ručně. Stahuje se celý katalog bez ohledu na přiřazení. Rozsah závisí na dostupnosti programu u Seznamu.</p>
+        </section>
+        <div class="action-row"><button id="save-settings" type="submit" class="primary">Uložit nastavení</button></div>
+      </form>
+    </section>
+
+    <section id="system-view" hidden>
+      <div class="page-head"><h1>Systém</h1></div>
+      <div class="stack">
+        <section class="card padded stack" aria-labelledby="build-title">
+          <h2>Vzhled</h2><label>Jazyk<select data-language><option value="cs">Čeština</option><option value="en">English</option><option value="sk">Slovenčina</option></select></label><div class="split"><label>Motiv<select id="theme-choice"><option value="light">Světlý</option><option value="dark">Tmavý</option><option value="auto">Podle systému</option></select></label><label>Barva zvýraznění<select id="accent-choice"><option value="teal">Tyrkysová</option><option value="blue">Modrá</option><option value="purple">Fialová</option><option value="orange">Oranžová</option></select></label></div>
+          <h2 id="build-title">Aktuální verze</h2>
+          <dl class="build-details">
+            <div><dt>Verze</dt><dd id="build-version">—</dd></div>
+            <div><dt>Sestavení</dt><dd id="build-number">—</dd></div>
+            <div><dt>Datum sestavení</dt><dd id="build-time">—</dd></div>
+            <div><dt>Platforma</dt><dd id="build-platform">—</dd></div>
+          </dl>
+          <h2>Adresy pro externí přehrávače</h2>
+          <div class="split">
+            <div class="player-field"><label for="playlist-output">Playlist M3U</label><div class="input-button"><input id="playlist-output" readonly spellcheck="false"><button type="button" data-copy="playlist-output" aria-label="Kopírovat adresu playlistu">Kopírovat</button></div></div>
+            <div class="player-field"><label for="guide-output">TV program XMLTV</label><div class="input-button"><input id="guide-output" readonly spellcheck="false"><button type="button" data-copy="guide-output" aria-label="Kopírovat adresu programu">Kopírovat</button></div></div>
+          </div>
+        </section>
+        <section class="card padded stack" aria-labelledby="account-title">
+          <h2 id="account-title">Zabezpečení účtu</h2>
+          <div class="split account-columns">
+            <form id="password-change-form" class="stack">
+              <h3>Změna hesla</h3>
+              <label>Aktuální heslo<input id="current-password" type="password" autocomplete="current-password" required maxlength="1024"></label>
+              <label>Nové heslo<input id="new-password" type="password" autocomplete="new-password" required minlength="10" maxlength="1024"></label>
+              <label>Potvrdit nové heslo<input id="confirm-password" type="password" autocomplete="new-password" required minlength="10" maxlength="1024"></label>
+              <p class="muted">Po změně hesla budou všechny relace administrace odhlášeny.</p>
+              <div><button id="change-password" type="submit" class="primary">Změnit heslo</button></div>
+            </form>
+            <form id="recovery-code-form" class="stack">
+              <h3>Obnova hesla</h3>
+              <p class="muted">Vytvořte si jednorázový obnovovací kód a uložte ho na bezpečné místo. Nový kód zneplatní předchozí.</p>
+              <label>Aktuální heslo<input id="recovery-current" type="password" autocomplete="current-password" required maxlength="1024"></label>
+              <div><button id="generate-recovery" type="submit">Vytvořit obnovovací kód</button></div>
+              <div id="recovery-result" class="stack" hidden>
+                <label>Obnovovací kód<input id="recovery-output" readonly spellcheck="false" autocomplete="off"></label>
+                <div><button type="button" data-copy="recovery-output">Kopírovat</button></div>
+                <p class="muted">Kód se zobrazí pouze nyní. Po změně nebo obnově hesla přestane platit.</p>
+              </div>
+            </form>
+          </div>
+          <p id="account-status" class="notice" role="status" hidden></p>
+        </section>
+        <section class="card padded stack" aria-labelledby="backup-title">
+          <div class="section-head"><h2 id="backup-title">Záloha a obnova</h2><a href="/api/backup" class="button primary" download>Stáhnout aktuální zálohu</a></div>
+          <div class="split">
+            <form id="backup-settings" class="stack">
+              <h3>Automatické zálohy</h3>
+              <label class="check"><input id="backup-daily" type="checkbox">Vytvářet zálohu jednou denně</label>
+              <label class="small-field">Počet uložených záloh<input id="backup-keep" type="number" min="1" max="30" required></label>
+              <div><button type="submit">Uložit nastavení</button></div>
+            </form>
+            <form id="restore-form" class="stack">
+              <h3>Obnova ze zálohy</h3>
+              <label>Soubor LadímTV ZIP<input class="styled-file" id="restore-file" type="file" accept=".zip,application/zip" required></label>
+              <p class="muted">Před obnovou se uloží záloha stávajícího nastavení.</p>
+              <div><button id="restore" type="submit">Obnovit ze souboru</button></div>
+            </form>
+          </div>
+          <h3>Uložené zálohy</h3>
+          <div id="backup-list"></div>
+        </section>
+      <section class="card padded stack playback-log">
+        <div class="section-head"><h2>Logy přehrávání</h2><div class="inline-tool"><button id="reload-playback-log" type="button">Obnovit log</button><button id="clear-playback-log" type="button">Vyčistit logy</button></div></div>
+        <p class="muted">Při přímém přehrávání v externích přehrávačích log zaznamená vydání playlistu. Stream potom obsluhuje poskytovatel.</p>
+        <p id="playback-log-empty" class="muted" role="status" hidden></p>
+        <div id="playback-log-list" class="list-scroll" hidden>
+          <table>
+            <thead><tr><th scope="col">Čas</th><th scope="col">Kanál</th><th scope="col">Režim</th><th scope="col">Událost</th></tr></thead>
+            <tbody id="playback-log-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card padded stack playback-log">
+        <div class="section-head"><h2>Logy EPG grabberu – Seznam.cz</h2><div class="inline-tool"><button id="reload-epg-log" type="button">Obnovit log</button><button id="clear-epg-log" type="button">Vyčistit logy</button></div></div>
+        <p class="muted">Ruční i automatické aktualizace, průběh stahování a výsledek uložení EPG. Posledních 100 událostí.</p>
+        <p id="epg-log-empty" class="muted" role="status" hidden></p>
+        <div id="epg-log-list" class="list-scroll" hidden>
+          <table><thead><tr><th scope="col">Čas</th><th scope="col">Spuštění</th><th scope="col">Stav</th><th scope="col">Událost</th></tr></thead><tbody id="epg-log-rows"></tbody></table>
+        </div>
+      </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="edit-form">
+      <div class="section-head"><h2 id="editor-title">Upravit kanál</h2><button id="close-editor" type="button" class="quiet">Zavřít</button></div>
+      <div class="editor-body stack">
+        <p id="editor-error" class="notice error" role="alert" hidden></p>
+        <p id="batch-edit-hint" class="muted" hidden>U vybraných kanálů se uloží jen změněná pole.</p>
+        <div class="editor-grid">
+          <div class="stack">
+            <label>Vlastní název<input id="edit-name" maxlength="300" aria-describedby="edit-original"><span id="edit-original" class="muted"></span></label>
+            <div class="editor-number-group">
+              <label>Skupina<input id="edit-group" maxlength="300" list="group-options"><datalist id="group-options"></datalist></label>
+              <label>Číslo kanálu<input id="edit-number" type="number" min="0" max="999999" placeholder="Podle zdroje"></label>
+            </div>
+            <div class="logo-control">
+              <label for="edit-logo">URL loga</label>
+              <div class="logo-field"><input id="edit-logo" type="url" maxlength="8192" spellcheck="false" aria-describedby="logo-status"><span id="logo-status" role="status" hidden></span></div>
+              <label class="check"><input id="edit-no-logo" type="checkbox">Bez loga ve výstupu</label>
+            </div>
+            <div class="stack guide-picker" id="guide-picker">
+              <label for="edit-guide">Přiřazení EPG</label>
+              <label>Zdroj pro vyhledávání<select id="edit-guide-source"><option value="">Všechny zdroje</option><option value="external">Externí EPG</option><option value="seznam">Seznam.cz (integrované EPG)</option></select></label>
+              <div class="combo">
+                <input id="edit-guide" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="epg-results" autocomplete="off" placeholder="Vyhledat název nebo ID stanice">
+                <div id="epg-results" role="listbox" aria-label="Stanice EPG" class="combo-results" hidden></div>
+              </div>
+              <details class="field-help"><summary>Co znamená ID EPG?</summary><div class="help-body"><p>ID je identifikátor stanice u poskytovatele EPG, nikoli číslo kanálu v playlistu. U Seznamu jde o ID z katalogu /broadcast; uložené přiřazení zůstává stejné i po přejmenování kanálu.</p></div></details><p id="edit-match" class="muted"></p>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="stack backup-field"><div class="backup-input-field"><label for="edit-backup-search">Záložní kanály (v pořadí použití)</label><div class="combo backup-combo" id="backup-combo"><input id="edit-backup-search" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="backup-results" placeholder="Vyhledat záložní kanál" autocomplete="off"><div id="backup-popup" class="combo-results backup-popup" hidden><div id="backup-results" role="listbox" aria-label="Záložní kanály"></div></div></div></div><ol id="edit-backup-list" class="backup-order"></ol><span class="muted">Nejvýše 10 záloh. Nově vybrané zálohy se skryjí ve výstupním playlistu.</span><details class="field-help"><summary>Jak fungují záložní kanály?</summary><div class="help-body"><p>Zálohy se zkoušejí v uvedeném pořadí při výpadku. Původní název rozlišuje i kanály se stejným číslem. Nově vybrané zálohy se skryjí ve výstupním playlistu.</p></div></details></div>
+            <label>Kvalita kanálu<select id="edit-quality"><option value="">Podle globálního nastavení</option><option value="original">Původní (bez FFmpeg)</option><option value="ffmpeg">FFmpeg – původní rozlišení</option><option value="720">Až 720p</option><option value="480">Až 480p</option></select></label>
+            <label class="check"><input id="edit-hidden" type="checkbox">Skrýt kanál z výstupního playlistu</label>
+            <label class="check"><input id="edit-broken" type="checkbox">Nefunkční</label>
+            <label>Komentář<textarea id="edit-note" maxlength="600" rows="2"></textarea></label>
+          </div>
+        </div>
+        <dl class="editor-stream-url"><dt>URL streamu</dt><dd id="edit-stream-url" class="stream-url"></dd></dl>
+      </div>
+      <div class="action-row"><button type="button" id="edit-reset">Vrátit původní údaje</button><button type="button" id="edit-preview">Přehrát</button><button type="submit" class="primary" id="save-edit">Uložit kanál</button></div>
+    </form>
+  </dialog>
+  <dialog id="rewrite-streams" aria-labelledby="rewrite-title">
+    <form id="rewrite-form" class="stack">
+      <div class="section-head"><h2 id="rewrite-title">Přepsat doménu ve všech kanálech</h2><button id="close-rewrite" type="button">Zavřít</button></div>
+      <p class="muted">Zadejte dvě domény nebo dva začátky URL. Při výměně domény se ostatní části adresy zachovají.</p>
+      <label>Původní doména nebo začátek URL<input id="rewrite-from" type="text" maxlength="8192" placeholder="tv.share.me" spellcheck="false" autocomplete="off" required></label>
+      <label>Nová doména nebo začátek URL<input id="rewrite-to" type="text" maxlength="8192" placeholder="tv.share.com" spellcheck="false" autocomplete="off" required></label>
+      <p id="rewrite-count" class="muted" role="status"></p>
+      <p id="rewrite-error" class="notice error" role="alert" hidden></p>
+      <div class="action-row"><button id="rewrite-apply" class="primary" type="submit">Přepsat adresy</button></div>
+    </form>
+  </dialog>
+  <dialog id="preview" aria-labelledby="preview-title">
+    <div class="stack">
+      <div class="section-head"><h2 id="preview-title">Náhled streamu</h2><button id="close-preview" type="button">Zavřít</button></div>
+      <video id="preview-video" playsinline preload="none" aria-label="Náhled streamu"></video>
+      <div class="inline-tool"><button type="button" id="preview-play">Přehrát</button><button type="button" id="preview-mute">Ztišit</button></div>
+      <p id="preview-status" class="muted" role="status"></p>
+    </div>
+  </dialog>
+</body>
+</html>

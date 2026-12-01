@@ -1,0 +1,6 @@
+{
+  "port-config": {
+    "protocol-file": "LadimTV.sc"
+  },
+  "video-driver": {}
+}

@@ -1,0 +1,4 @@
+/synology/*.sh text eol=lf
+/synology/INFO text eol=lf
+/synology/lifecycle text eol=lf
+/synology/start-stop-status text eol=lf

@@ -1,0 +1,67 @@
+#!/bin/sh
+
+binary="${SYNOPKG_PKGDEST:?}/bin/ladimtv"
+data="${SYNOPKG_PKGVAR:?}/ladimtv"
+pidfile="$data/service.pid"
+logfile="$data/service.log"
+port="${SYNOPKG_PKGPORT:-34410}"
+
+running() {
+    test -r "$pidfile" || return 1
+    read -r pid < "$pidfile" || return 1
+    case "$pid" in
+        ''|0|1|*[!0-9]*) return 1 ;;
+    esac
+    test "$binary" -ef "/proc/$pid/exe"
+}
+
+case "$1" in
+    prestart)
+        test -x "$binary"
+        ;;
+    prestop)
+        exit 0
+        ;;
+    start)
+        running && exit 0
+        umask 077
+        mkdir -p "$data" || exit 1
+        rm -f "$pidfile"
+        nohup "$binary" -listen "0.0.0.0:$port" -data "$data" -pid-file "$pidfile" </dev/null >"$logfile" 2>&1 &
+        child=$!
+        for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            running && exit 0
+            kill -0 "$child" 2>/dev/null || break
+            sleep 1
+        done
+        kill "$child" 2>/dev/null || true
+        if test -n "${SYNOPKG_TEMP_LOGFILE:-}"; then
+            printf 'LadimTV could not start. Check %s\n' "$logfile" > "$SYNOPKG_TEMP_LOGFILE"
+        fi
+        exit 1
+        ;;
+    stop)
+        if running; then
+            kill "$pid" 2>/dev/null || true
+            for attempt in 1 2 3 4 5 6 7 8 9 10; do
+                running || break
+                sleep 1
+            done
+            if running; then
+                kill -KILL "$pid" 2>/dev/null || true
+            fi
+        fi
+        rm -f "$pidfile"
+        ;;
+    status)
+        running && exit 0
+        test -e "$pidfile" && exit 1
+        exit 3
+        ;;
+    log)
+        printf '%s\n' "$logfile"
+        ;;
+    *)
+        exit 1
+        ;;
+esac
