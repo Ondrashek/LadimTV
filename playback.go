@@ -62,12 +62,13 @@ func streamKind(address string) string {
 }
 
 type playbackManager struct {
-	mu      sync.Mutex
-	active  map[string]*playbackSession
-	ended   map[string]time.Time
-	client  *http.Client
-	ffmpeg  string
-	journal playbackLog
+	mu              sync.Mutex
+	active          map[string]*playbackSession
+	ended           map[string]time.Time
+	client          *http.Client
+	ffmpeg          string
+	ffmpegReconnect []string
+	journal         playbackLog
 }
 
 type playbackSession struct {
@@ -288,10 +289,15 @@ func (s upstreamStream) close() {
 type streamReader struct {
 	reader io.Reader
 	cancel context.CancelFunc
+	idle   time.Duration
 }
 
 func (r streamReader) Read(p []byte) (int, error) {
-	timer := time.AfterFunc(streamIdle, r.cancel)
+	idle := r.idle
+	if idle <= 0 {
+		idle = streamIdle
+	}
+	timer := time.AfterFunc(idle, r.cancel)
 	defer timer.Stop()
 	return r.reader.Read(p)
 }
@@ -322,7 +328,7 @@ func (p *playbackManager) open(ctx context.Context, source streamSource, address
 		response.Body.Close()
 		return upstreamStream{}, fmt.Errorf("zdroj odpověděl HTTP %d", response.StatusCode)
 	}
-	return upstreamStream{response, bufio.NewReader(streamReader{response.Body, cancel}), cancel}, nil
+	return upstreamStream{response, bufio.NewReader(streamReader{reader: response.Body, cancel: cancel}), cancel}, nil
 }
 
 func (a *app) stream(w http.ResponseWriter, r *http.Request) {

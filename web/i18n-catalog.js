@@ -1972,6 +1972,18 @@ const i18nCatalog = {
     "Could not start FFmpeg: {0}",
     "FFmpeg sa nepodarilo spustiť: {0}"
   ],
+  "Přepínám zdroj · {0}": [
+    "Switching source · {0}",
+    "Prepínam zdroj · {0}"
+  ],
+  "Zkouším obnovit hlavní zdroj před přepnutím na zálohu.": [
+    "Retrying the primary source before switching to a backup.",
+    "Skúšam obnoviť hlavný zdroj pred prepnutím na zálohu."
+  ],
+  "opětovný pokus o hlavní zdroj": [
+    "retrying the primary source",
+    "opätovný pokus o hlavný zdroj"
+  ],
   "Převod spuštěn · {0}": [
     "Transcoding started · {0}",
     "Prevod spustený · {0}"

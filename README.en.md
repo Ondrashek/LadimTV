@@ -59,6 +59,8 @@ Optional stream transcoding at the original resolution, up to 720p or up to 480p
 
 Includes automatic GPU detection, encoder diagnostics, an experimental low-latency mode and software fallback if hardware encoding fails before playback begins.
 
+On transcoding interruptions, FFmpeg attempts HTTP reconnection when supported by the installed version. An interrupted primary stream with configured backups is retried once before switching to backups in order. A working backup is not interrupted within the same connection. For recognized HLS inputs, reconnection starts at the last segment when possible. Exact content synchronization between independent streams is not guaranteed.
+
 QSV and VAAPI support is experimental and depends on hardware, drivers and the FFmpeg installation.
 
 ### ⚙️ Automation and system

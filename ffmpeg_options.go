@@ -19,8 +19,14 @@ func validateFFmpegOptions(s settings) error {
 	}
 	return nil
 }
-func ffmpegArgs(source streamSource, info playbackInfo, headers string) []string {
+func ffmpegArgs(source streamSource, info playbackInfo, headers string, reconnect []string, resume bool) []string {
 	args := []string{"-nostdin", "-loglevel", "error", "-rw_timeout", "10000000", "-protocol_whitelist", "http,https,tcp,tls,crypto,httpproxy", "-headers", headers}
+	args = append(args, reconnect...)
+	// Only pass this demuxer-specific option for known HLS URLs. On a
+	// plain MPEG-TS input FFmpeg rejects it as an unknown input option.
+	if resume && source.kind == "hls" {
+		args = append(args, "-live_start_index", "-1")
+	}
 	device := firstValue(info.Device, "/dev/dri/renderD128")
 	if hardwareEncoder(info.Encoder) {
 		args = append(args, hardwareInitArgs(info.Encoder, device)...)

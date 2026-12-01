@@ -59,6 +59,8 @@ Volitelné překódování streamů v původním rozlišení, až 720p nebo až 
 
 Součástí je automatická detekce GPU, diagnostika enkodérů, experimentální režim nižší latence a softwarový fallback při selhání hardwarového převodu před zahájením vysílání.
 
+Při výpadku převodu se FFmpeg pokusí obnovit HTTP spojení (podle podpory instalované verze). Po přerušení již spuštěného hlavního streamu s nastavenými zálohami následuje jeden další pokus o hlavní zdroj, poté zálohy v daném pořadí. Funkční záloha se během stejného spojení nepřerušuje. U rozpoznaného HLS se opětovné připojení snaží začít u posledního segmentu. Přesná synchronizace obsahu nezávislých streamů není zaručena.
+
 Podpora QSV a VAAPI je experimentální a závisí na hardwaru, ovladačích a instalaci FFmpeg.
 
 ### ⚙️ Automatizace a systém
