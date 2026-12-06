@@ -24,6 +24,7 @@ const i18nCatalog = {
     "Sign in",
     "Prihlásenie"
   ],
+  "Přihlášení k TV Programu": ["Sign in to the TV guide", "Prihlásenie k TV programu"],
   "Heslo": [
     "Password",
     "Heslo"
@@ -140,6 +141,14 @@ const i18nCatalog = {
     "TV guide",
     "TV program"
   ],
+  "Dnes": ["Today", "Dnes"],
+  "Předchozí den": ["Previous day", "Predchádzajúci deň"],
+  "Další den": ["Next day", "Nasledujúci deň"],
+  "Program na celý den": ["Full-day schedule", "Program na celý deň"],
+  "Pro tento den není program k dispozici.": ["No schedule is available for this day.", "Pre tento deň nie je program k dispozícii."],
+  "Žádný kanál neodpovídá hledání.": ["No channels match your search.", "Žiadny kanál nezodpovedá vyhľadávaniu."],
+  "V playlistu nejsou žádné aktivní kanály.": ["There are no active channels in the playlist.", "V playliste nie sú žiadne aktívne kanály."],
+  "Neplatné datum TV programu.": ["Invalid TV guide date.", "Neplatný dátum TV programu."],
   "Akce": [
     "Actions",
     "Akcie"

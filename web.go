@@ -95,9 +95,12 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /api/epg-log", a.admin(a.getEPGLog))
 	mux.HandleFunc("DELETE /api/epg-log", a.admin(a.clearEPGLog))
 	mux.HandleFunc("GET /api/watch/session", a.watchSession)
-	mux.HandleFunc("POST /api/watch/login", a.watchLogin)
-	mux.HandleFunc("POST /api/watch/logout", a.viewOnly(a.watchLogout))
+	mux.HandleFunc("POST /api/watch/login", a.viewerLogin)
+	mux.HandleFunc("POST /api/watch/logout", a.viewOnly(a.viewerLogout))
 	mux.HandleFunc("GET /api/watch/channels", a.viewOnly(a.watchLineup))
+	mux.HandleFunc("GET /api/guide", a.guideSchedule)
+	mux.HandleFunc("POST /api/guide/login", a.viewerLogin)
+	mux.HandleFunc("POST /api/guide/logout", a.viewOnly(a.viewerLogout))
 	mux.HandleFunc("PUT /api/settings", a.admin(a.putSettings))
 	mux.HandleFunc("POST /api/refresh", a.admin(a.refreshSources))
 	mux.HandleFunc("POST /api/refresh/{source}", a.admin(a.refreshSources))
@@ -114,6 +117,9 @@ func (a *app) routes() http.Handler {
 	web, _ := fs.Sub(assets, "web")
 	mux.HandleFunc("GET /watch", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, web, "index.html")
+	})
+	mux.HandleFunc("GET /guide", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, web, "guide.html")
 	})
 	mux.Handle("GET /", http.FileServerFS(web))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

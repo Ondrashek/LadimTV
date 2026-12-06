@@ -37,6 +37,7 @@ It runs as a native Synology DSM package without requiring Docker, Python or any
 - Configurable schedule coverage from 1 to 14 days, depending on provider availability.
 - Manual assignment of built-in EPG independently of external sources.
 - Local compressed cache and custom XMLTV output.
+- Standalone TV guide for phones and desktops with channel search, what's on now and a day picker.
 
 ### ▶️ Web and TV player
 
@@ -126,9 +127,12 @@ The built-in scheduler operates independently of the web interface. No cron jobs
 | Administration | `http://SERVER_IP:34410` |
 | IPTV playlist | `http://SERVER_IP:34410/p/PIN` |
 | XMLTV EPG | `http://SERVER_IP:34410/e/PIN` |
+| TV guide in the browser | `http://SERVER_IP:34410/guide` |
 | Television player | `http://SERVER_IP:34410/watch` |
 
 Replace `SERVER_IP` with your server IP address and `PIN` with your configured access PIN.
+
+Open the **TV guide** menu item or go to `/guide`. Signed-in administrators have immediate access. Other viewers use the playlist PIN. The guide shows active channels in playlist order and schedules from their assigned EPG sources.
 
 ## 🔐 Password change and recovery
 

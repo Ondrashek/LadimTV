@@ -47,7 +47,7 @@ func (a *app) watchSession(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (a *app) watchLogin(w http.ResponseWriter, r *http.Request) {
+func (a *app) viewerLogin(w http.ResponseWriter, r *http.Request) {
 	if !mutation(r) {
 		problem(w, 403, "Neplatný požadavek.")
 		return
@@ -86,7 +86,7 @@ func (a *app) watchLogin(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (a *app) watchLogout(w http.ResponseWriter, r *http.Request) {
+func (a *app) viewerLogout(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie(viewerCookie); err == nil {
 		a.mu.Lock()
 		delete(a.viewers, cookie.Value)

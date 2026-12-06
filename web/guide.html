@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#13253a">
+  <title>TV program · LadímTV</title>
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/guide.css">
+  <script src="/i18n-catalog.js" defer></script>
+  <script src="/i18n.js" defer></script>
+  <script src="/guide.js" defer></script>
+</head>
+<body class="guide-page">
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div id="guide-admin" class="guide-admin" hidden>
+        <span class="brand"><span class="mark" aria-hidden="true">TV</span> LadímTV</span>
+        <nav aria-label="Správa">
+          <a class="nav-link" href="/?view=watch">Sledovat</a>
+          <a class="nav-link" href="/guide" aria-current="page">TV program</a>
+          <a class="nav-link" href="/?view=sources">Zdroje</a>
+          <a class="nav-link" href="/?view=channels">Kanály</a>
+          <a class="nav-link" href="/?view=system">Systém</a>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <select class="language-choice" data-language aria-label="Jazyk rozhraní (uloží se v tomto prohlížeči)"><option value="cs">Čeština</option><option value="en">English</option><option value="sk">Slovenčina</option></select>
+        <select class="theme-quick" id="guide-theme" aria-label="Motiv"><option value="light">Světlý</option><option value="dark">Tmavý</option><option value="auto">Podle systému</option></select>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell main">
+    <h1 class="sr-only">TV program</h1>
+
+    <p id="guide-error" class="notice error" role="alert" hidden></p>
+    <section id="guide-auth" class="card login" aria-labelledby="guide-login-heading" hidden>
+      <h2 id="guide-login-heading">Přihlášení k TV Programu</h2>
+      <p class="muted">Zadejte stejný PIN, jaký používáte v adrese playlistu.</p>
+      <form id="guide-login" class="stack" method="post">
+        <label>PIN playlistu<input id="guide-pin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" autocomplete="off" required></label>
+        <button id="guide-submit" class="primary" type="submit">Přihlásit se</button>
+      </form>
+    </section>
+
+    <section id="guide-schedule" aria-labelledby="guide-day-title" hidden>
+      <div id="guide-controls" class="card guide-controls" inert>
+        <div>
+          <label for="guide-day">Datum TV programu</label>
+          <div class="guide-date-controls">
+            <button type="button" id="guide-previous" aria-label="Předchozí den" title="Předchozí den"><span aria-hidden="true">‹</span></button>
+            <input id="guide-day" type="date" required>
+            <button type="button" id="guide-next" aria-label="Další den" title="Další den"><span aria-hidden="true">›</span></button>
+            <button type="button" id="guide-today">Dnes</button>
+          </div>
+        </div>
+        <label>Vyhledat kanál<input id="guide-search" type="search" placeholder="Název nebo číslo kanálu"></label>
+      </div>
+      <h2 id="guide-day-title" class="guide-day-title"></h2>
+      <div id="guide-channels" class="guide-grid"></div>
+    </section>
+    <p id="guide-loading" class="sr-only" role="status"></p>
+    <p id="guide-status" class="muted guide-status" role="status"></p>
+    <button id="guide-retry" type="button" hidden>Zkusit znovu</button>
+  </main>
+
+  <template id="guide-skeleton">
+    <article class="card guide-station guide-skeleton" aria-hidden="true">
+      <header>
+        <span class="station-image"></span>
+        <div class="guide-skeleton-station"><span></span><span></span></div>
+      </header>
+      <div class="guide-highlights">
+        <div class="guide-highlight"><span></span><span></span><span></span></div>
+        <div class="guide-highlight"><span></span><span></span><span></span></div>
+      </div>
+      <div class="guide-full guide-skeleton-full"><span></span></div>
+    </article>
+  </template>
+
+  <dialog id="guide-detail" class="guide-detail" aria-labelledby="guide-detail-title">
+    <form method="dialog"><button type="submit">Zavřít</button></form>
+    <p id="guide-detail-station" class="muted"></p>
+    <h2 id="guide-detail-title"></h2>
+    <p id="guide-detail-time" class="muted"></p>
+    <p id="guide-detail-description"></p>
+  </dialog>
+</body>
+</html>

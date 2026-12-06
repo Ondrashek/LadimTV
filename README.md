@@ -37,6 +37,7 @@ Funguje jako nativní balíček pro Synology DSM bez nutnosti používat Docker,
 - Nastavitelný rozsah programu od 1 do 14 dní podle dostupnosti poskytovatele.
 - Ruční přiřazování integrovaného EPG nezávisle na externích zdrojích.
 - Lokální komprimovaná cache a vlastní XMLTV výstup.
+- Samostatný TV program pro mobil i počítač s vyhledáváním kanálů, přehledem vysílání a výběrem dne.
 
 ### ▶️ Webový a televizní přehrávač
 
@@ -126,9 +127,12 @@ Integrovaný plánovač funguje nezávisle na webovém rozhraní. Není potřeba
 | Administrace | `http://IP_SERVER:34410` |
 | IPTV playlist | `http://IP_SERVER:34410/p/PIN` |
 | XMLTV EPG | `http://IP_SERVER:34410/e/PIN` |
+| TV program v prohlížeči | `http://IP_SERVER:34410/guide` |
 | Televizní přehrávač | `http://IP_SERVER:34410/watch` |
 
 Nahraďte `IP_SERVER` adresou svého serveru a `PIN` nastaveným přístupovým PINem.
+
+TV program otevřete z menu **TV program** nebo přes `/guide`. Přihlášení správci mají přístup rovnou. Ostatní použijí PIN playlistu. Stránka ukazuje aktivní kanály v pořadí playlistu a program z přiřazených zdrojů EPG.
 
 ## 🔐 Změna a obnova hesla
 

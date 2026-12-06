@@ -117,7 +117,9 @@ async function startAdmin() {
   byId('auth').hidden = true;
   byId('navigation').hidden = false;
   byId('logout').hidden = false;
-  showView(channels.length ? 'channels' : 'sources');
+  const requestedView = new URLSearchParams(location.search).get('view');
+  const defaultView = channels.length ? 'channels' : 'sources';
+  showView(views.includes(requestedView) ? requestedView : defaultView);
 }
 
 function guideSourceLabel(match) { return match.key?.startsWith('seznam:') ? tr('Seznam.cz (integrované EPG)') : match.source; }

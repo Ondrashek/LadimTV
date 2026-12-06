@@ -92,6 +92,49 @@ func (a *app) programmeGrid(w http.ResponseWriter, r *http.Request) {
 	jsonResponse(w, 200, result)
 }
 
+func (a *app) guideSchedule(w http.ResponseWriter, r *http.Request) {
+	if !a.canWatch(r) {
+		problem(w, http.StatusUnauthorized, "Zadejte PIN playlistu.")
+		return
+	}
+	query := r.URL.Query()
+	start, startErr := strconv.ParseInt(query.Get("from"), 10, 64)
+	stop, stopErr := strconv.ParseInt(query.Get("to"), 10, 64)
+	from, end, now := time.Unix(start, 0), time.Unix(stop, 0), time.Now()
+	// The browser sends the bounds of its local day, including clock changes.
+	if startErr != nil || stopErr != nil || !end.After(from) || end.Sub(from) > 26*time.Hour ||
+		from.Before(now.Add(-8*24*time.Hour)) || from.After(now.Add(15*24*time.Hour)) {
+		problem(w, http.StatusBadRequest, "Neplatné datum TV programu.")
+		return
+	}
+	a.mu.RLock()
+	s := a.state
+	lineup := makeLineup(s, false)
+	files := a.guideFiles(s, lineup)
+	a.mu.RUnlock()
+	shows := make(map[string][]programme, len(lineup))
+	for _, ch := range lineup {
+		shows[ch.ID] = []programme{}
+	}
+	if err := readProgrammeFiles(r.Context(), files, from, end, 2000, shows); err != nil {
+		if r.Context().Err() == nil {
+			internal(w, err)
+		}
+		return
+	}
+	type schedule struct {
+		Name       string      `json:"name"`
+		Number     int         `json:"number"`
+		Logo       string      `json:"logo,omitempty"`
+		Programmes []programme `json:"programmes"`
+	}
+	result := make([]schedule, 0, len(lineup))
+	for _, ch := range lineup {
+		result = append(result, schedule{ch.Name, ch.Number, ch.Logo, shows[ch.ID]})
+	}
+	jsonResponse(w, http.StatusOK, result)
+}
+
 func (a *app) readProgrammes(ctx context.Context, ids []string, from, end time.Time, limit int) (map[string][]programme, error) {
 	result := make(map[string][]programme, len(ids))
 	for _, id := range ids {
@@ -108,6 +151,13 @@ func (a *app) readProgrammes(ctx context.Context, ids []string, from, end time.T
 	}
 	files := a.guideFiles(s, lineup)
 	a.mu.RUnlock()
+	if err := readProgrammeFiles(ctx, files, from, end, limit, result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func readProgrammeFiles(ctx context.Context, files []guideFile, from, end time.Time, limit int, result map[string][]programme) error {
 	defer func() {
 		for _, feed := range files {
 			feed.File.Close()
@@ -115,7 +165,7 @@ func (a *app) readProgrammes(ctx context.Context, ids []string, from, end time.T
 	}()
 	for _, feed := range files {
 		if err := readProgrammeFeed(ctx, feed, from, end, limit, result); err != nil {
-			return nil, err
+			return err
 		}
 	}
 	for id, series := range result {
@@ -133,7 +183,7 @@ func (a *app) readProgrammes(ctx context.Context, ids []string, from, end time.T
 		}
 		result[id] = filtered
 	}
-	return result, nil
+	return nil
 }
 
 func readProgrammeFeed(ctx context.Context, feed guideFile, from, end time.Time, limit int, result map[string][]programme) error {
